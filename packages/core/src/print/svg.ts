@@ -1,7 +1,7 @@
 /** Printed pages as SVG: the print preview and the pages sent to the browser's print dialog. */
 import type { FontSpec, ImageSrc, Op, Page } from './pages';
+import { escapeAttr, escapeText } from '../core/xml/xml';
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const n = (v: number) => String(Math.round(v * 100) / 100);
 
 /** Fonts metric-compatible with the PDF standard fonts (bundled with the app). */
@@ -28,14 +28,14 @@ function nestedSvg(src: Extract<ImageSrc, { kind: 'svg' }>, x: number, y: number
 function opSvg(op: Op): string {
   switch (op.k) {
     case 'rect':
-      return `<rect x="${n(op.x)}" y="${n(op.y)}" width="${n(op.w)}" height="${n(op.h)}" fill="${op.fill}"/>`;
+      return `<rect x="${n(op.x)}" y="${n(op.y)}" width="${n(op.w)}" height="${n(op.h)}" fill="${escapeAttr(op.fill)}"/>`;
     case 'line':
-      return `<line x1="${n(op.x1)}" y1="${n(op.y1)}" x2="${n(op.x2)}" y2="${n(op.y2)}" stroke="${op.color}" stroke-width="${n(op.width)}"${op.dash ? ` stroke-dasharray="${op.dash.map(n).join(' ')}"` : ''}/>`;
+      return `<line x1="${n(op.x1)}" y1="${n(op.y1)}" x2="${n(op.x2)}" y2="${n(op.y2)}" stroke="${escapeAttr(op.color)}" stroke-width="${n(op.width)}"${op.dash ? ` stroke-dasharray="${op.dash.map(n).join(' ')}"` : ''}/>`;
     case 'text': {
       const f = op.font;
       const deco = [op.underline ? 'underline' : '', op.strike ? 'line-through' : ''].filter(Boolean).join(' ');
       const t = (x: number, y: number) =>
-        `<text x="${n(x)}" y="${n(y)}" font-family="${esc(FAMILY_CSS[f.family])}" font-size="${n(f.size)}"${f.bold ? ' font-weight="bold"' : ''}${f.italic ? ' font-style="italic"' : ''}${deco ? ` text-decoration="${deco}"` : ''} fill="${op.color}" xml:space="preserve">${esc(op.text)}</text>`;
+        `<text x="${n(x)}" y="${n(y)}" font-family="${escapeAttr(FAMILY_CSS[f.family])}" font-size="${n(f.size)}"${f.bold ? ' font-weight="bold"' : ''}${f.italic ? ' font-style="italic"' : ''}${deco ? ` text-decoration="${deco}"` : ''} fill="${escapeAttr(op.color)}" xml:space="preserve">${escapeText(op.text)}</text>`;
       if (!op.clip) return t(op.x, op.y);
       const c = op.clip;
       return `<svg x="${n(c.x)}" y="${n(c.y)}" width="${n(c.w)}" height="${n(c.h)}" overflow="hidden">${t(op.x - c.x, op.y - c.y)}</svg>`;

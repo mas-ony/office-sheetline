@@ -4,6 +4,7 @@ import { buildXls } from '../../packages/core/tests/unit/binaryWorkbooks';
 
 test.describe('phone layout', () => {
   test('fits the screen, taps select and double taps edit with the key bar', async ({ page }) => {
+    await page.clock.install();
     const errors = await openApp(page);
     await expect(page.getByTestId('editor')).toHaveClass(/phone/);
     await expect(page.getByTestId('rb-group-font')).toBeVisible();
@@ -12,9 +13,11 @@ test.describe('phone layout', () => {
     await expect(page.getByTestId('name-box')).toHaveValue('B3');
     // Double tap opens the editor with the on-screen keyboard and the key bar.
     const p = await cellPoint(page, 'B3');
+    // Time held still: both taps fall within the 320 ms double-tap window, however busy the page.
+    await page.clock.pauseAt(Date.now() + 1000);
     await page.touchscreen.tap(p.x, p.y);
-    await page.waitForTimeout(60);
     await page.touchscreen.tap(p.x, p.y);
+    await page.clock.resume();
     await expect(page.getByTestId('cell-editor')).toBeFocused();
     await expect(page.getByTestId('keybar')).toBeVisible();
     await page.keyboard.type('42');
@@ -25,15 +28,18 @@ test.describe('phone layout', () => {
   });
 
   test('the key bar types formula characters and functions; Done commits and Cancel discards', async ({ page }) => {
+    await page.clock.install();
     const errors = await openApp(page);
     await setData(page, [[1], [2], [3]]);
     const bar = page.getByTestId('keybar');
     const editor = page.getByTestId('cell-editor');
     const doubleTap = async (ref: string) => {
       const p = await cellPoint(page, ref);
+      // Time held still: both taps fall within the 320 ms double-tap window, however busy the page.
+      await page.clock.pauseAt(Date.now() + 1000);
       await page.touchscreen.tap(p.x, p.y);
-      await page.waitForTimeout(60);
       await page.touchscreen.tap(p.x, p.y);
+      await page.clock.resume();
       await expect(bar).toBeVisible();
     };
     const dialog = page.getByTestId('insert-function');

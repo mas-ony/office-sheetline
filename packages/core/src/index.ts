@@ -4,7 +4,7 @@
  * Import `@sheetline/core/style.css` once for the fonts and styles.
  */
 export { type ApiEvents, installPageApi, type SpreadsheetApi } from './api/api';
-export { type AutosaveRecord, clearAutosave, loadAutosave, saveAutosave } from './api/autosave';
+export { adoptAutosave, type AutosaveCopy, type AutosaveRecord, clearAutosave, discardAutosave, loadAutosave, saveAutosave } from './api/autosave';
 export { ACCEPT, type FileKind, newDocument, openDocument, sniff } from './api/open';
 export { type DocumentInput, type DocumentSource, documentOf, downloadBlob, nameOfUrl } from './api/source';
 export { SpreadsheetDocument } from './core/document';

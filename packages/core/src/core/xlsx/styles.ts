@@ -1,5 +1,5 @@
 /** styles.xml: reading cell formats into CellStyle objects and writing them back. */
-import type { ColorSpec } from '../model/color';
+import { type ColorSpec, normalizeHex } from '../model/color';
 import {
   BUILTIN_NUMFMTS, DEFAULT_FONT, borderKey, fillKey, fontKey, type AlignmentStyle, type BorderLine, type BorderStyle,
   type CellStyle, type FillStyle, type FontStyle, type StyleTable, type UnderlineType,
@@ -145,7 +145,8 @@ export function readStyles(root: XmlElement | undefined): ParsedStyles {
     styles.push(style);
   }
   if (!styles.length) styles.push({ font: { ...(fonts[0] ?? DEFAULT_FONT) }, numFmt: 'General' });
-  const indexed = childrenNamed(child(child(root, 'colors'), 'indexedColors'), 'rgbColor').map((c) => (attr(c, 'rgb') ?? 'FF000000').slice(-6).toUpperCase());
+  // Well-formed colours only, each kept in its place: like the theme's, they go into markup.
+  const indexed = childrenNamed(child(child(root, 'colors'), 'indexedColors'), 'rgbColor').map((c) => normalizeHex(attr(c, 'rgb') ?? '') ?? '000000');
   return { styles, indexedColors: indexed.length ? indexed : undefined, root };
 }
 

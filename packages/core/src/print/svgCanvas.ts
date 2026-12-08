@@ -3,6 +3,7 @@
  * decorations (data bars, icon sets, sparklines) also draw the printed pages.
  */
 import type { Paint2D } from '../grid/decor';
+import { escapeAttr } from '../core/xml/xml';
 
 /** a b c d e f, as in DOMMatrix. */
 type Matrix = [number, number, number, number, number, number];
@@ -21,7 +22,6 @@ function multiply(m: Matrix, n: Matrix): Matrix {
 }
 
 const num = (v: number) => String(Math.round(v * 100) / 100);
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 class SvgGradient implements CanvasGradient {
   readonly stops: [number, string][] = [];
@@ -170,12 +170,12 @@ export class SvgCanvas implements Paint2D {
   }
 
   private paint(p: Paint): string {
-    if (typeof p === 'string') return p;
+    if (typeof p === 'string') return escapeAttr(p);
     if (p instanceof SvgGradient) {
       const id = `${this.idPrefix}g${++this.ids}`;
       const [x1, y1] = this.point(p.x0, p.y0);
       const [x2, y2] = this.point(p.x1, p.y1);
-      const stops = p.stops.map(([o, c]) => `<stop offset="${num(o)}" stop-color="${esc(c)}"/>`).join('');
+      const stops = p.stops.map(([o, c]) => `<stop offset="${num(o)}" stop-color="${escapeAttr(c)}"/>`).join('');
       this.defs.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${num(x1)}" y1="${num(y1)}" x2="${num(x2)}" y2="${num(y2)}">${stops}</linearGradient>`);
       return `url(#${id})`;
     }

@@ -1,10 +1,11 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { assetLicenses } from '../web-shared/vite/assetLicenses';
+import { precache } from '../web-shared/vite/precache';
 import { testFixtures } from '../web-shared/vite/testFixtures';
 
 export default defineConfig({
-  plugins: [react(), testFixtures(), assetLicenses()],
+  plugins: [react(), testFixtures(), assetLicenses(), precache()],
   base: './',
   // The icons, manifest and service worker, shared with the Vue app.
   publicDir: '../web-shared/public',

@@ -1,12 +1,12 @@
 import { readFixture } from './helpers';
 import { describe, expect, it } from 'vitest';
 import ExcelJS from 'exceljs';
-import { unzipSync, strFromU8 } from 'fflate';
+import { unzipSync, strFromU8, strToU8, zipSync } from 'fflate';
 import { readXlsx } from '../../src/core/xlsx/import';
 import { writeXlsx } from '../../src/core/xlsx/export';
 import { CalcEngine } from '../../src/core/formula/engine';
 import { Workbook } from '../../src/core/model/workbook';
-import { resolveColor } from '../../src/core/model/color';
+import { defaultTheme, resolveColor } from '../../src/core/model/color';
 import { formatValue } from '../../src/core/format/display';
 import { formulaFromFile, formulaToFile } from '../../src/core/xlsx/formulaText';
 import { needsArrayFormula } from '../../src/core/xlsx/arrayFormulas';
@@ -73,6 +73,34 @@ describe('XLSX import', () => {
     expect(sales.validations[0]).toMatchObject({ type: 'list', formula1: '"North,South,East,West,Central"' });
     expect(sales.condFormats).toHaveLength(1);
     expect(wb.names).toEqual([{ name: 'Revenue', formula: 'Sales!$D$3:$D$7' }].map((n) => expect.objectContaining(n)));
+  });
+
+  it('keeps only well-formed theme and palette colours', () => {
+    // These colours go into markup when a sheet is shown, printed or copied.
+    const files = unzipSync(fixture('kitchen-sink.xlsx'));
+    const rels = 'xl/_rels/workbook.xml.rels';
+    files[rels] = strToU8(
+      strFromU8(files[rels]).replace(
+        '</Relationships>',
+        '<Relationship Id="rIdTheme" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/></Relationships>',
+      ),
+    );
+    files['xl/theme/theme1.xml'] = strToU8(
+      '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:themeElements><a:clrScheme name="T">' +
+        '<a:dk1><a:srgbClr val="000000&quot;&gt;&lt;img src=x onerror=alert(1)&gt;"/></a:dk1>' +
+        '<a:lt1><a:sysClr val="window" lastClr="fffffe"/></a:lt1>' +
+        '</a:clrScheme></a:themeElements></a:theme>',
+    );
+    files['xl/styles.xml'] = strToU8(
+      strFromU8(files['xl/styles.xml']).replace(
+        '</styleSheet>',
+        '<colors><indexedColors><rgbColor rgb="FF&quot;&gt;&lt;svg"/><rgbColor rgb="FF00FF00"/></indexedColors></colors></styleSheet>',
+      ),
+    );
+    const wb = readXlsx(zipSync(files));
+    expect(wb.theme.colors.dk1).toBe(defaultTheme().colors.dk1);
+    expect(wb.theme.colors.lt1).toBe('FFFFFE');
+    expect(wb.theme.indexed?.slice(0, 2)).toEqual(['000000', '00FF00']);
   });
 
   it('reads images, other drawing objects and legacy notes', () => {

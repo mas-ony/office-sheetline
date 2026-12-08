@@ -143,7 +143,7 @@ Options, the same props in both components (`SheetlineOptions` in
 | `theme` | `'light'` or `'dark'` |
 | `author` | The name on comments and notes, written as the author of new workbooks |
 | `storageKey` | Keep the layout, theme, settings, recent colours and cell styles in localStorage under `<storageKey>-…` |
-| `autosave`, `offerRecovery` | Keep unsaved changes in an IndexedDB database of this name and offer to recover them when the editor starts without a document |
+| `autosave`, `offerRecovery` | Keep unsaved changes in an IndexedDB database of this name and offer to recover them at start (by default when no document is given) |
 | `files` | Replace some of the file actions (New, Open, Save, Export, Import, Print, Rename, Share) |
 | `globalShortcuts` | Handle the editor's shortcuts (Ctrl+1, Alt+Q, F9…) anywhere on the page, not only inside the editor |
 
@@ -183,25 +183,29 @@ modules in `packages/core/src/core/doc/`) and `ed.grid` to the grid
 
 ## Tests
 
-- 154 unit tests (Vitest). In `@sheetline/core`: formula engine (including LAMBDA helpers and the
+- 159 unit tests (Vitest). In `@sheetline/core`: formula engine (including LAMBDA helpers and the
   newer financial, text and web functions), formula assist, XLSX import, export and round trips,
-  document model, data tools (sort, Text to Columns, Remove Duplicates, insert/delete cells,
-  series), outlines and subtotals, what-if analysis, sparklines, themes and templates in files,
-  charts (combo, stock, sunburst, scatter styles, error bars) and shapes in XLSX files, alt text and
-  hidden objects, print layout with data bars, icons and sparklines, PDF output, XLS and XLSB
-  readers. In `@sheetline/react` and `@sheetline/vue`, the same scenarios for `mount()`: opening a
-  workbook in the dark theme and cleaning up, the theme and layout switches reported and dialogs in
-  the layer, and two editors on one page.
-- 42 end-to-end tests (Playwright), the same 21 against the React app and the Vue app: 14 desktop
+  theme and palette colours and copied cell styles kept inside their markup attributes, names with
+  `$` signs kept as typed in themes, page headers and chart tooltips, document model, data tools
+  (sort, Text to Columns, Remove Duplicates, insert/delete cells, series), outlines and subtotals,
+  what-if analysis, sparklines, themes and templates in files, charts (combo, stock, sunburst,
+  scatter styles, error bars) and shapes in XLSX files, alt text and hidden objects, print layout
+  with data bars, icons and sparklines, PDF output, XLS and XLSB readers. In `@sheetline/react` and
+  `@sheetline/vue`, the same scenarios for `mount()`: opening a workbook in the dark theme and
+  cleaning up, the theme and layout switches reported and dialogs in the layer, and two editors on
+  one page.
+- 48 end-to-end tests (Playwright), the same 24 against the React app and the Vue app: 17 desktop
   (shapes and objects, opening a workbook with a chart and a picture, filters, validation, notes and
-  freeze panes, sheet tabs, typing and the formula bar, the cell menu and Paste Special, ribbon tabs
-  and Home formatting, a chart from Insert with Chart Design and XLSX output, the Data tab, the File
-  backstage with CSV, template and PDF, the page API, conditional formatting and tables, a range
-  picked on the sheet for Text to Columns and Escape in Goal Seek, dark theme, toolbar layout and
-  command palette) and 7 mobile (Pixel 7: tap and double tap with the key bar, the key bar's keys
-  with Functions, Done and Cancel, long press with Format Cells, opening an XLS file, ribbon groups
-  as bottom sheets, a chart under the data, the backstage). The suite also passes over plain HTTP
-  LAN addresses.
+  freeze panes, sheet tabs, the work of a lost tab recovered still unsaved (asking first when the
+  new tab has changes) while an open tab's copy is left alone, no recovery copy after a quick save,
+  a workbook opened by address offering its unsaved changes after a reload, typing and the formula
+  bar, the cell menu and Paste Special, ribbon tabs and Home formatting, a chart from Insert with
+  Chart Design and XLSX output, the Data tab, the File backstage with CSV, template and PDF, the
+  page API, conditional formatting and tables, a range picked on the sheet for Text to Columns and
+  Escape in Goal Seek, dark theme, toolbar layout and command palette) and 7 mobile (Pixel 7: tap
+  and double tap with the key bar, the key bar's keys with Functions, Done and Cancel, long press
+  with Format Cells, opening an XLS file, ribbon groups as bottom sheets, a chart under the data,
+  the backstage). The suite also passes over plain HTTP LAN addresses.
 
 ## Layout
 
@@ -219,7 +223,7 @@ modules in `packages/core/src/core/doc/`) and `ed.grid` to the grid
 | `packages/vue` | `@sheetline/vue`: the same in Vue single-file components |
 | `apps/web-react` | The full-page app in React |
 | `apps/web-vue` | The same app in Vue |
-| `apps/web-shared` | What both apps share: `src/shell.ts` reads the address (`?src=`, `?new=1`, `?readonly=1`), turns on stored settings and autosave, sets the window title, warns before leaving with unsaved changes, opens files passed by the installed app and installs the page API; `src/app.css` has the page styles; `public/` has the icons, manifest and service worker; `vite/assetLicenses.ts` completes the builds' licence files, and `vite/testFixtures.ts` serves the test workbooks at `/tests/fixtures/` in development, for the end-to-end tests |
+| `apps/web-shared` | What both apps share: `src/shell.ts` reads the address (`?src=`, `?new=1`, `?readonly=1`), turns on stored settings and autosave, sets the window title, warns before leaving with unsaved changes, opens files passed by the installed app and installs the page API; `src/app.css` has the page styles; `public/` has the icons, manifest and service worker; `vite/assetLicenses.ts` completes the builds' licence files, `vite/precache.ts` writes each build's files into its service worker's list, and `vite/testFixtures.ts` serves the test workbooks at `/tests/fixtures/` in development, for the end-to-end tests |
 | `tests/e2e`, `tests/fixtures` | Playwright tests, run against both apps; test workbooks (generated by `scripts/make-fixtures.mjs`) |
 | `npm` | The npm package `sheetline` (the built React app): its manifest, README and licence. Packing or publishing it there (`pnpm pack`, `npm publish`) runs `pnpm build:npm` first, and the package holds only `dist` |
 

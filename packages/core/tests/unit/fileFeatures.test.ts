@@ -107,6 +107,18 @@ describe('themes', () => {
     expect(d.wb.themeName).toBe('Office');
     expect(readXlsx(d.save()).themeName).toBe('Office');
   });
+
+  it('keeps a theme name with $ signs as typed', () => {
+    const d = SpreadsheetDocument.blank();
+    const fonts = FONT_SCHEMES[0];
+    d.applyTheme({ name: "A$'B", colors: { ...COLOR_SCHEMES[0].colors }, majorFont: "M$'", minorFont: fonts.minor });
+    const { files, wb } = roundTrip(d);
+    const xml = strFromU8(files['xl/theme/theme1.xml']);
+    expect(xml).toMatch(/<a:theme\b[^>]*\bname="A\$'B"/);
+    expect(xml).toContain(`<a:clrScheme name="A$'B">`);
+    expect(xml).toContain(`<a:latin typeface="M$'"/>`);
+    expect(wb.themeName).toBe("A$'B");
+  });
 });
 
 describe('templates and macros', () => {

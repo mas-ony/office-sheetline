@@ -20,6 +20,7 @@ import { outlineGutters, outlineHit } from './outline';
 import { chartSvg } from './chartRender';
 import { shapeSvg } from './shapes';
 import { readChartData } from '../core/chartData';
+import { escapeText } from '../core/xml/xml';
 
 export const REF_COLORS = ['#1a73e8', '#d93025', '#8430ce', '#188038', '#e37400', '#c5221f', '#129eaf', '#b31412'];
 
@@ -1003,8 +1004,8 @@ export class GridView {
       const m = this.sheet.mergeAt(h.r, h.c);
       const t = this.sheet.commentAt(m?.r0 ?? h.r, m?.c0 ?? h.c);
       const link = this.sheet.hyperlinkAt(h.r, h.c);
-      if (t) this.showTooltip(m ?? makeRange(h.r, h.c), t.comments.map((cm) => `<b>${escapeHtml(cm.author)}</b><br>${escapeHtml(cm.text).replace(/\n/g, '<br>')}`).join('<hr>'));
-      else if (link) this.showTooltip(makeRange(h.r, h.c), `${escapeHtml(link.tooltip ?? link.target ?? link.location ?? '')}<br><small>Ctrl+click to follow</small>`);
+      if (t) this.showTooltip(m ?? makeRange(h.r, h.c), t.comments.map((cm) => `<b>${escapeText(cm.author)}</b><br>${escapeText(cm.text).replace(/\n/g, '<br>')}`).join('<hr>'));
+      else if (link) this.showTooltip(makeRange(h.r, h.c), `${escapeText(link.tooltip ?? link.target ?? link.location ?? '')}<br><small>Ctrl+click to follow</small>`);
       else this.hideTooltip();
     } else this.hideTooltip();
   }
@@ -2067,10 +2068,6 @@ function range(a: number, b: number): number[] {
   const out: number[] = [];
   for (let i = Math.min(a, b); i <= Math.max(a, b); i++) out.push(i);
   return out;
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 export type { SheetImage };

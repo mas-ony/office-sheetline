@@ -64,7 +64,7 @@ editor.destroy();
 | `theme` | `'light'` or `'dark'` |
 | `author` | The name on comments and notes, written as the author of new workbooks |
 | `storage-key` | Keep the layout, theme, settings, recent colours and cell styles in localStorage under `<storageKey>-…` |
-| `autosave`, `offer-recovery` | Keep unsaved changes in an IndexedDB database of this name and offer to recover them when the editor starts without a document |
+| `autosave`, `offer-recovery` | Keep unsaved changes in an IndexedDB database of this name and offer to recover them at start (by default when no document is given) |
 | `files` | Replace some of the file actions (New, Open, Save, Export, Import, Print, Rename, Share) |
 | `global-shortcuts` | Handle the editor's shortcuts (Ctrl+1, Alt+Q, F9…) anywhere on the page, not only inside the editor |
 

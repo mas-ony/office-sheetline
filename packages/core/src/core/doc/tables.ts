@@ -458,7 +458,8 @@ function headerEdited(doc: SpreadsheetDocument, tx: Transaction, sheet: Sheet, t
     if (!own && table) return null;
     if (!text2.includes('[')) return null;
     const esc = escapeColumnName(old).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return text2.replace(new RegExp(`\\[(@?)${esc}\\]`, 'gi'), (_m, at: string) => `[${at}${escapeColumnName(name)}]`).replace(new RegExp(`@${esc}(?=\\])`, 'gi'), `@${escapeColumnName(name)}`);
+    // Functions, so a `$` in the new name is not read as a replacement pattern.
+    return text2.replace(new RegExp(`\\[(@?)${esc}\\]`, 'gi'), (_m, at: string) => `[${at}${escapeColumnName(name)}]`).replace(new RegExp(`@${esc}(?=\\])`, 'gi'), () => `@${escapeColumnName(name)}`);
   });
 }
 

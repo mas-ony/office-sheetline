@@ -12,7 +12,7 @@ import { GridView, type EditState } from '../grid/GridView';
 import { clearMeasureCache } from '../grid/fonts';
 import { clearTextCache } from '../grid/render';
 import { ACCEPT, newDocument, openDocument } from '../api/open';
-import { clearAutosave, loadAutosave, saveAutosave, type AutosaveRecord } from '../api/autosave';
+import { adoptAutosave, clearAutosave, discardAutosave, loadAutosave, saveAutosave, type AutosaveCopy } from '../api/autosave';
 import { createApi, type ApiEvents, type SpreadsheetApi } from '../api/api';
 import { documentOf, downloadBlob, nameOfUrl, type DocumentInput, type DocumentSource } from '../api/source';
 import { DEFAULT_SETTINGS, type AppSettings, type ConfirmOptions, type DialogSpec, type ExportFormat, type FileActions, type Prefs, type SidePanel, type UIContextValue, type ViewSettings } from './context';
@@ -43,7 +43,7 @@ export interface SheetlineOptions {
   storageKey?: string;
   /** Keeps unsaved changes in an IndexedDB database of this name and offers to recover them. */
   autosave?: string;
-  /** With `autosave`: offer recovery when the editor starts without a document (default true). */
+  /** With `autosave`: offer to recover unsaved changes at start (by default when no document is given). */
   offerRecovery?: boolean;
   /** Replace some of the built-in file actions (New, Open, Save, Export, Print…). */
   files?: Partial<FileActions>;
@@ -216,7 +216,7 @@ export class SheetlineUI {
   private gridHost: HTMLElement | null = null;
   private input: HTMLInputElement | null = null;
   private handle: FileSystemFileHandle | null = null;
-  private recovery: AutosaveRecord | null = null;
+  private recovery: AutosaveCopy | null = null;
   private memory = new Map<string, unknown>();
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
   private autosaveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -679,6 +679,8 @@ export class SheetlineUI {
     if (!doc.modified || !db || this.autosaveOff) return;
     if (this.autosaveTimer) clearTimeout(this.autosaveTimer);
     this.autosaveTimer = setTimeout(() => {
+      // Saved since the last change: no copy.
+      if (!doc.modified) return;
       if (cellCount(doc) > AUTOSAVE_MAX_CELLS) {
         this.autosaveOff = true;
         return;
@@ -761,28 +763,30 @@ export class SheetlineUI {
   /** Recover the autosaved workbook offered. */
   recover = (): void => {
     const r = this.recovery;
-    if (!r) return;
+    if (!r || !this.confirmDiscard()) return;
     try {
       const recovered = openDocument(r.bytes, r.fileName);
       recovered.modified = true;
       this.load(recovered);
+      if (this.options.autosave) void adoptAutosave(this.options.autosave, r);
     } catch (e) {
       this.notice(`Could not recover “${r.fileName}”: ${(e as Error).message}`);
     }
   };
 
   discardRecovery = (): void => {
+    const r = this.recovery;
     this.recovery = null;
     this.set({ restore: null });
-    this.clearAutosave();
+    if (r && this.options.autosave) void discardAutosave(this.options.autosave, r);
   };
 
   private async offerRecovery(): Promise<void> {
     const db = this.options.autosave;
-    if (!db || this.options.offerRecovery === false) return;
+    if (!db) return;
     const doc = this.state.doc;
-    const rec = await loadAutosave(db);
-    if (this.state.doc !== doc || !rec || Date.now() - rec.savedAt >= RECOVERY_MS) return;
+    const rec = await loadAutosave(db, RECOVERY_MS);
+    if (this.state.doc !== doc || !rec) return;
     this.recovery = rec;
     this.set({ restore: { fileName: rec.fileName, savedAt: rec.savedAt } });
   }
@@ -1060,7 +1064,9 @@ export class SheetlineUI {
     await Promise.resolve();
     const o = this.options;
     if (o.document) await this.openDocument(o.document);
-    else void this.offerRecovery();
+    // After the document, whose opening takes the offer away. With a document only when asked:
+    // after a reload, an address opens it again without the unsaved changes.
+    if (o.offerRecovery ?? !o.document) void this.offerRecovery();
     await this.whenGrid();
     this.set({ ready: true });
     this.options.onReady?.(this.api);

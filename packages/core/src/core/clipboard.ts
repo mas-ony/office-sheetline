@@ -1,4 +1,5 @@
 /** Clipboard formats shared with other spreadsheet apps: tab separated text and HTML tables. */
+import { escapeAttr, escapeText } from './xml/xml';
 
 export function toTsv(rows: string[][]): string {
   return rows
@@ -104,10 +105,6 @@ export interface HtmlTable {
   rows: { text: string; style: HtmlCellStyle; colspan: number; rowspan: number }[][];
 }
 
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
 export interface HtmlOutCell {
   text: string;
   style?: HtmlCellStyle;
@@ -135,7 +132,7 @@ export function toHtml(rows: HtmlOutCell[][]): string {
           if (st.fontSize) css.push(`font-size:${st.fontSize}pt`);
           if (st.fontFamily) css.push(`font-family:${st.fontFamily}`);
           const span = `${c.colspan && c.colspan > 1 ? ` colspan="${c.colspan}"` : ''}${c.rowspan && c.rowspan > 1 ? ` rowspan="${c.rowspan}"` : ''}`;
-          return `<td${span}${css.length ? ` style="${css.join(';')}"` : ''}>${escapeHtml(c.text).replace(/\n/g, '<br>')}</td>`;
+          return `<td${span}${css.length ? ` style="${escapeAttr(css.join(';'))}"` : ''}>${escapeText(c.text).replace(/\n/g, '<br>')}</td>`;
         })
         .join('');
       return `<tr>${cells}</tr>`;

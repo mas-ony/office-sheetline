@@ -108,3 +108,23 @@ export const SALES = [
   ['South', 90, 110, 130],
   ['East', 60, 80, 100],
 ];
+
+/** How many recovery copies the app keeps (its database is opened the way the app opens it). */
+export function recoveryCopies(page: Page): Promise<number> {
+  return page.evaluate(
+    (name) =>
+      new Promise<number>((resolve, reject) => {
+        const req = indexedDB.open(name, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('autosave');
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const db = req.result;
+          const count = db.transaction('autosave').objectStore('autosave').count();
+          count.onsuccess = () => resolve(count.result);
+          count.onerror = () => reject(count.error);
+          db.close();
+        };
+      }),
+    'sheetline',
+  );
+}

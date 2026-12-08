@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { SALES, clickCell, docEval, downloadOf, input, openApp, parts, select, setData, shown, typeIn } from './helpers';
+import { SALES, clickCell, docEval, downloadOf, input, openApp, parts, recoveryCopies, select, setData, shown, typeIn } from './helpers';
 
 const KITCHEN = '/tests/fixtures/kitchen-sink.xlsx';
 const RIBBON_TABS = ['home', 'insert', 'page-layout', 'formulas', 'data', 'review', 'view', 'settings'];
@@ -103,6 +103,65 @@ test.describe('desktop editor', () => {
     await page.getByTestId('unhide-sheet-ok').click();
     await expect(page.getByTestId('tab-Budget')).toBeVisible();
     expect(errors).toEqual([]);
+  });
+
+  test('recovers the work of a lost tab, still unsaved, and leaves open tabs\' copies alone', async ({ page, context }) => {
+    await openApp(page);
+    await typeIn(page, 'A1', 'Work of the first tab');
+    await expect.poll(() => recoveryCopies(page)).toBe(1);
+
+    // Another tab does not offer the copy of a tab that is still open, and a new workbook there keeps it.
+    const second = await context.newPage();
+    await second.goto('/');
+    await second.waitForFunction(() => !!(window as unknown as { spreadsheetEditor?: { grid: unknown } }).spreadsheetEditor?.grid);
+    await second.waitForTimeout(1000);
+    await expect(second.getByTestId('restore-banner')).toHaveCount(0);
+    await second.getByTestId('file-button').click();
+    await second.getByTestId('new-blank').click();
+    await second.waitForTimeout(500);
+    expect(await recoveryCopies(second)).toBe(1);
+    await second.close();
+
+    // The first tab is lost without a warning; the next tab offers its work.
+    await page.close();
+    const third = await context.newPage();
+    await third.goto('/');
+    // Changes typed here first are not replaced without asking.
+    await expect(third.getByTestId('restore-banner')).toBeVisible();
+    await third.waitForFunction(() => !!(window as unknown as { spreadsheetEditor?: { grid: unknown } }).spreadsheetEditor?.grid);
+    await typeIn(third, 'C5', 'Typed here first');
+    third.once('dialog', (d) => void d.dismiss());
+    await third.getByTestId('restore-recover').click();
+    expect(await input(third, 'C5')).toBe('Typed here first');
+    third.once('dialog', (d) => void d.accept());
+    await third.getByTestId('restore-recover').click();
+    await expect.poll(() => input(third, 'A1')).toBe('Work of the first tab');
+    // Still unsaved, so closing the tab warns, and the copy stays until it is saved.
+    expect(await docEval<boolean>(third, '(d) => d.modified')).toBe(true);
+    await third.waitForTimeout(500);
+    expect(await recoveryCopies(third)).toBe(1);
+  });
+
+  test('a save right after typing leaves no recovery copy', async ({ page }) => {
+    await openApp(page);
+    await typeIn(page, 'A1', 'Saved at once');
+    await downloadOf(page, () => page.keyboard.press('Control+s'));
+    // Longer than the autosave delay that started with the edit.
+    await page.waitForTimeout(3500);
+    expect(await recoveryCopies(page)).toBe(0);
+  });
+
+  test('a workbook opened by address offers its unsaved changes after a reload', async ({ page }) => {
+    await openApp(page, '/tests/fixtures/modern.xlsx');
+    await typeIn(page, 'D8', 'Typed before the reload');
+    await expect.poll(() => recoveryCopies(page)).toBe(1);
+    await page.reload();
+    await page.waitForFunction(() => (window as unknown as { spreadsheetEditor?: { doc: { fileName: string } | null } }).spreadsheetEditor?.doc?.fileName === 'modern.xlsx');
+    // The address opened the file again, without the changes; they are offered.
+    await expect(page.getByTestId('restore-banner')).toBeVisible();
+    expect(await input(page, 'D8')).not.toBe('Typed before the reload');
+    await page.getByTestId('restore-recover').click();
+    await expect.poll(() => input(page, 'D8')).toBe('Typed before the reload');
   });
 
   test('opens Book1 with the ribbon; typing values and formulas', async ({ page }) => {

@@ -4,6 +4,7 @@
  */
 import type { Theme, ThemeSlot } from './model/color';
 import { DEFAULT_THEME_XML } from './xlsx/theme';
+import { escapeAttr } from './xml/xml';
 
 export interface ColorScheme {
   name: string;
@@ -120,8 +121,6 @@ export const THEME_SLOT_LABELS: { slot: ThemeSlot; label: string }[] = [
   { slot: 'folHlink', label: 'Followed Hyperlink' },
 ];
 
-const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-
 /**
  * The theme part for a theme: the colour and font schemes of `base` (the file's own theme part,
  * or the default one) replaced, its formatting scheme kept.
@@ -136,9 +135,10 @@ export function themeXml(theme: Theme, name: string, base: string = DEFAULT_THEM
       return `<a:${s}><a:srgbClr val="${v}"/></a:${s}>`;
     })
     .join('')}</a:clrScheme>`;
-  let out = base.replace(/<a:clrScheme\b[\s\S]*?<\/a:clrScheme>/, clr);
-  out = out.replace(/(<a:majorFont>\s*)<a:latin\b[^>]*\/>/, `$1<a:latin typeface="${escapeAttr(theme.majorFont)}"/>`);
-  out = out.replace(/(<a:minorFont>\s*)<a:latin\b[^>]*\/>/, `$1<a:latin typeface="${escapeAttr(theme.minorFont)}"/>`);
-  out = out.replace(/(<a:theme\b[^>]*\bname=")[^"]*(")/, `$1${escapeAttr(name === 'Office' ? 'Office Theme' : name)}$2`);
+  // Functions, so a `$` in a name is not read as a replacement pattern.
+  let out = base.replace(/<a:clrScheme\b[\s\S]*?<\/a:clrScheme>/, () => clr);
+  out = out.replace(/(<a:majorFont>\s*)<a:latin\b[^>]*\/>/, (_, open: string) => `${open}<a:latin typeface="${escapeAttr(theme.majorFont)}"/>`);
+  out = out.replace(/(<a:minorFont>\s*)<a:latin\b[^>]*\/>/, (_, open: string) => `${open}<a:latin typeface="${escapeAttr(theme.minorFont)}"/>`);
+  out = out.replace(/(<a:theme\b[^>]*\bname=")[^"]*(")/, (_, open: string, close: string) => open + escapeAttr(name === 'Office' ? 'Office Theme' : name) + close);
   return out;
 }

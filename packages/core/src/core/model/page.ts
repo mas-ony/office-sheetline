@@ -151,8 +151,9 @@ export function hfText(section: string, ctx: { page: number; pages: number; file
     .replace(/&N/g, String(ctx.pages))
     .replace(/&D/g, ctx.now.toLocaleDateString())
     .replace(/&T/g, ctx.now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
-    .replace(/&F/g, ctx.file)
-    .replace(/&A/g, ctx.sheet)
+    // Functions, so a `$` in a file or sheet name is not read as a replacement pattern.
+    .replace(/&F/g, () => ctx.file)
+    .replace(/&A/g, () => ctx.sheet)
     .replace(/&Z/g, '')
     .replace(/&G/g, '')
     .replace(/&&/g, '&');

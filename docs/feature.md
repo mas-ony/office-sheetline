@@ -19,8 +19,8 @@ and the tests.
 | Save as Excel | XLSX, XLTX, XLSM and XLTM; the opened package is patched, so its unknown parts and elements and anything the editor does not change are kept |
 | PDF | Export and Print through its own PDF writer: vector text and lines; pictures, charts, data bars, icons and sparklines embedded as images |
 | New on a modified workbook | Asks to save (Yes, No, Cancel) |
-| Autosave and recovery | A copy in IndexedDB, offered back with a restore banner |
-| Installable app, offline | PWA with file handlers (offline caching needs HTTPS or localhost) |
+| Autosave and recovery | Each tab keeps a copy of its unsaved changes in IndexedDB; a tab that starts offers back the copy of a tab that was closed or lost (also when the address opens a workbook, as after a reload), with a restore banner (Recover asks first when the tab has unsaved changes), and the recovered work stays unsaved |
+| Installable app, offline | PWA with file handlers; once opened, the whole app works offline (the service worker needs HTTPS or localhost) |
 
 ## Ribbon and layout
 

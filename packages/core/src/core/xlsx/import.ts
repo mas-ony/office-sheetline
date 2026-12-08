@@ -1,7 +1,7 @@
 /** Reads an XLSX package into the editor model, keeping what it does not understand. */
 import { strFromU8 } from 'fflate';
 import { readPackageChartRefs } from './chartRefs';
-import { defaultTheme, THEME_SLOTS, type Theme } from '../model/color';
+import { defaultTheme, normalizeHex, THEME_SLOTS, type Theme } from '../model/color';
 import {
   Sheet, widthCharsToPx, type ColumnFilter, type CommentThread, type ConditionalFormat, type DataValidation, type FilterCondition,
   type FilterOperator, type Hyperlink, type RichTextRun, type SheetImage,
@@ -48,8 +48,9 @@ function readTheme(root: XmlElement | undefined): Theme {
       if (!e) continue;
       const srgb = child(e, 'a:srgbClr');
       const sys = child(e, 'a:sysClr');
-      const val = attr(srgb, 'val') ?? attr(sys, 'lastClr');
-      if (val) theme.colors[slot] = val.toUpperCase();
+      // Only a well-formed colour: the value goes into markup (printing, charts, copied cells).
+      const hex = normalizeHex(attr(srgb, 'val') ?? attr(sys, 'lastClr') ?? '');
+      if (hex) theme.colors[slot] = hex;
     }
   }
   const fonts = findAll(root, 'a:fontScheme')[0];

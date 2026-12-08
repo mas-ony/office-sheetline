@@ -29,10 +29,11 @@ python3 -m http.server -d node_modules/sheetline/dist 8080    # then open http:/
 
 Serve it over HTTP: browsers do not run its scripts from a `file://` address.
 
-Over HTTPS (or on `localhost`) the app also works offline and can be installed, and an installed
-app opens spreadsheet files from the system's "Open with". Over plain HTTP, such as a local
-network address, the clipboard API, file pickers, the share sheet and offline use are not
-available, and the app works without them.
+Over HTTPS (or on `localhost`) the app can be installed, and once it has been opened it also works
+offline: its service worker keeps a copy of the app's files (about 4.1 MB), but not of the files it
+opens, so a file named by `?src=` needs the network. An installed app opens spreadsheet files from
+the system's "Open with". Over plain HTTP, such as a local network address, the clipboard API, file
+pickers, the share sheet and offline use are not available, and the app works without them.
 
 ## Files
 
@@ -76,9 +77,10 @@ It also has `getText`, `getData`, `insertRow`, `insertColumn`, `deleteRow`, `del
 
 ## Storage
 
-The app keeps unsaved work in IndexedDB (the database `sheetline`) and offers to recover it on the
-next visit. It keeps its settings in localStorage under `sheetline-` keys, and its offline copy in
-the cache `sheetline-v1`. Copies served from the same origin share them.
+The app keeps unsaved work in IndexedDB (the database `sheetline`, a copy per tab) and, on the
+next visit (a reload included), offers to recover the work of a tab that was closed or lost. It
+keeps its settings in localStorage under `sheetline-` keys, and its offline copy in the cache
+`sheetline-v2`. Copies served from the same origin share them.
 
 ## Browsers
 

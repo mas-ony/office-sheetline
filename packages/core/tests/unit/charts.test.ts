@@ -121,6 +121,13 @@ describe('chart rendering', () => {
     }
   });
 
+  it('keeps $ signs in tooltips as typed', () => {
+    const d = SpreadsheetDocument.blank();
+    d.setValues(0, 0, [['Stage', 'Count'], ['Lead $&', 10], ['Won', 5]]);
+    const chart = addChart(d, 'funnel', 'A1:B3');
+    expect(chartSvg(chart, readChartData(d, chart), 400, 300)).toContain('<title>Lead $&amp;: 10</title>');
+  });
+
   it('computes nice scales, quartiles, bins, trends and treemap tiles', () => {
     expect(niceScale(0, 170, 5)).toMatchObject({ min: 0, max: 200, step: 50 });
     expect(quartiles([1, 2, 3, 4, 5, 6, 7, 8, 9, 100])).toMatchObject({ median: 5.5, min: 1, max: 100, outliers: [100] });

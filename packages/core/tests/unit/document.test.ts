@@ -2,6 +2,7 @@ import { readFixture } from './helpers';
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { SpreadsheetDocument, adjustDecimalFormat } from '../../src/core/document';
+import { toHtml } from '../../src/core/clipboard';
 import { makeRange, parseRange } from '../../src/core/refs';
 import { readXlsx } from '../../src/core/xlsx/import';
 import { CellError } from '../../src/core/values';
@@ -180,6 +181,13 @@ describe('clipboard and fill', () => {
     expect(v(d, 'A6')).toBe(7);
     expect(d.sheet.getCell(0, 2)?.f).toBe('A6+1');
     expect(v(d, 'C1')).toBe(8);
+  });
+
+  it('keeps cell styles inside their attribute in copied HTML', () => {
+    // A font name read from a file can hold quotes and markup.
+    const html = toHtml([[{ text: 'x', style: { fontFamily: 'F"><img src=x onerror=alert(1)>' } }]]);
+    expect(html).not.toContain('<img');
+    expect(html).toContain('style="font-family:F&quot;&gt;&lt;img src=x onerror=alert(1)&gt;"');
   });
 
   it('pastes external tab separated text', () => {

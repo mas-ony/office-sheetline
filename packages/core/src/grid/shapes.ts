@@ -3,6 +3,7 @@
  * it offers (the same preset names are written to the file, so Excel draws the same shapes).
  */
 import type { SheetShape } from '../core/model/drawing';
+import { escapeAttr, escapeText } from '../core/xml/xml';
 
 export interface GalleryItem {
   /** Name shown as the button label in the gallery. */
@@ -749,8 +750,6 @@ function shadeColor(base: string, shade: Shade): string {
   }
 }
 
-const escXml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
 /** Wraps text to a width (approximate glyph widths, no layout engine needed). */
 export function wrapText(s: string, width: number, size: number): string[] {
   const out: string[] = [];
@@ -813,8 +812,8 @@ export function shapeSvg(shape: Pick<SheetShape, 'preset' | 'fill' | 'line' | 'f
     const x = shape.textBox ? tx + 7 : tx + tw / 2;
     const style = `${shape.bold ? ' font-weight="700"' : ''}${shape.italic ? ' font-style="italic"' : ''}`;
     parts.push(
-      `<text x="${r(x)}" y="${r(top)}" font-size="${r(size)}"${shape.textBox ? '' : ' text-anchor="middle"'}${style} fill="${escXml(shape.fontColor || '#000000')}">${lines
-        .map((l, i) => `<tspan x="${r(x)}" dy="${i ? r(lh) : 0}">${escXml(l)}</tspan>`)
+      `<text x="${r(x)}" y="${r(top)}" font-size="${r(size)}"${shape.textBox ? '' : ' text-anchor="middle"'}${style} fill="${escapeAttr(shape.fontColor || '#000000')}">${lines
+        .map((l, i) => `<tspan x="${r(x)}" dy="${i ? r(lh) : 0}">${escapeText(l)}</tspan>`)
         .join('')}</text>`,
     );
   }

@@ -5,6 +5,7 @@
  */
 import { formatAxisValue, type ChartData, type ChartDataSeries } from '../core/chartData';
 import { CHART_PALETTE, type ErrorBars, type LineDash, type SheetChart, type Side, type Trendline } from '../core/model/drawing';
+import { escapeAttr, escapeText } from '../core/xml/xml';
 
 /** Series colours of charts created in the editor. */
 export const CHART_COLORS = CHART_PALETTE;
@@ -39,7 +40,6 @@ interface Ctx {
   colors: string[];
 }
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const r1 = (n: number) => String(Math.round(n * 10) / 10);
 
 /** Approximate text width (no layout engine is needed to draw the chart). */
@@ -72,7 +72,7 @@ function text(x: number, y: number, s: string, o: TextOpts = {}): string {
   if (o.anchor && o.anchor !== 'start') attrs.push(`text-anchor="${o.anchor}"`);
   if (o.middle) attrs.push('dominant-baseline="central"');
   if (o.rotate) attrs.push(`transform="rotate(${o.rotate} ${r1(x)} ${r1(y)})"`);
-  return `<text ${attrs.join(' ')}>${esc(s)}</text>`;
+  return `<text ${attrs.join(' ')}>${escapeText(s)}</text>`;
 }
 
 function line(x1: number, y1: number, x2: number, y2: number, stroke: string, width = 1, dash?: string): string {
@@ -83,8 +83,9 @@ function rect(x: number, y: number, w: number, h: number, fill: string, extra = 
   return `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(Math.max(0, w))}" height="${r1(Math.max(0, h))}" fill="${fill}"${extra}/>`;
 }
 
+/** A tooltip; callers add it with a replace function, so a `$` in a name stays as typed. */
 function tip(title: string): string {
-  return title ? `<title>${esc(title)}</title>` : '';
+  return title ? `<title>${escapeText(title)}</title>` : '';
 }
 
 function dashArray(d: LineDash | undefined, width: number): string | undefined {
@@ -871,7 +872,7 @@ function cartesian(ctx: Ctx, plot: Box): void {
       if (!seg.length) continue;
       const topPath = seg.map((p, k) => `${k ? 'L' : 'M'}${r1(p.x)} ${r1(p.y)}`).join(' ');
       const back = [...seg].reverse().map((p) => `L${r1(p.x)} ${r1(p.y0)}`).join(' ');
-      out.push(`<path d="${topPath} ${back} Z" fill="${l.p.color}"${l.p.stacked ? '' : ' fill-opacity="0.85"'}><title>${esc(l.p.s.name)}</title></path>`);
+      out.push(`<path d="${topPath} ${back} Z" fill="${l.p.color}"${l.p.stacked ? '' : ' fill-opacity="0.85"'}><title>${escapeText(l.p.s.name)}</title></path>`);
     }
   }
 
@@ -902,8 +903,8 @@ function cartesian(ctx: Ctx, plot: Box): void {
       const b = vp(m.to, sc);
       const start = (horizontal ? py0 : px0) + band * m.i + (band - inner) / 2 + per * slot + gap / 2;
       const size = Math.max(1, per - gap);
-      if (horizontal) out.push(`${rect(Math.min(a, b), start, Math.abs(b - a), size, m.color)}`.replace('/>', `>${tip(m.title)}</rect>`));
-      else out.push(`${rect(start, Math.min(a, b), size, Math.abs(b - a), m.color)}`.replace('/>', `>${tip(m.title)}</rect>`));
+      if (horizontal) out.push(`${rect(Math.min(a, b), start, Math.abs(b - a), size, m.color)}`.replace('/>', () => `>${tip(m.title)}</rect>`));
+      else out.push(`${rect(start, Math.min(a, b), size, Math.abs(b - a), m.color)}`.replace('/>', () => `>${tip(m.title)}</rect>`));
       if (chart.valueLabels && m.label) {
         if (horizontal) out.push(text(Math.max(a, b) + 4, start + size / 2 + 4, m.label, { size: 10, fill: TEXT }));
         else if (stackedMark) out.push(text(start + size / 2, (a + b) / 2 + 4, m.label, { size: 10, anchor: 'middle', fill: '#ffffff' }));
@@ -936,7 +937,7 @@ function cartesian(ctx: Ctx, plot: Box): void {
     const yq3 = vp(b.q.q3);
     out.push(line(cx, vp(b.q.lo), cx, yq1, '#7F7F7F'), line(cx, yq3, cx, vp(b.q.hi), '#7F7F7F'));
     out.push(line(cx - bw / 4, vp(b.q.lo), cx + bw / 4, vp(b.q.lo), '#7F7F7F'), line(cx - bw / 4, vp(b.q.hi), cx + bw / 4, vp(b.q.hi), '#7F7F7F'));
-    out.push(rect(cx - bw / 2, Math.min(yq1, yq3), bw, Math.abs(yq1 - yq3), b.color, ` stroke="#595959" stroke-width="0.8"`).replace('/>', `>${tip(`${b.name}\nQ1 ${formatAxisValue(b.q.q1, numFmt)}, median ${formatAxisValue(b.q.median, numFmt)}, Q3 ${formatAxisValue(b.q.q3, numFmt)}`)}</rect>`));
+    out.push(rect(cx - bw / 2, Math.min(yq1, yq3), bw, Math.abs(yq1 - yq3), b.color, ` stroke="#595959" stroke-width="0.8"`).replace('/>', () => `>${tip(`${b.name}\nQ1 ${formatAxisValue(b.q.q1, numFmt)}, median ${formatAxisValue(b.q.median, numFmt)}, Q3 ${formatAxisValue(b.q.q3, numFmt)}`)}</rect>`));
     out.push(line(cx - bw / 2, vp(b.q.median), cx + bw / 2, vp(b.q.median), '#ffffff', 2));
     const my = vp(b.q.mean);
     out.push(line(cx - 4, my - 4, cx + 4, my + 4, '#ffffff', 1.5), line(cx - 4, my + 4, cx + 4, my - 4, '#ffffff', 1.5));
@@ -953,10 +954,10 @@ function cartesian(ctx: Ctx, plot: Box): void {
       const y0 = vp(Math.max(c.open, c.close), csc);
       const y1 = vp(Math.min(c.open, c.close), csc);
       const bw = Math.max(3, Math.min(band * 0.55, 24));
-      out.push(rect(cx - bw / 2, y0, bw, Math.max(1, y1 - y0), up ? '#ffffff' : '#404040', ` stroke="#404040" stroke-width="0.8"`).replace('/>', `>${tip(`${categories[c.i]}\nOpen ${c.open}  High ${c.high}  Low ${c.low}  Close ${c.close}`)}</rect>`));
+      out.push(rect(cx - bw / 2, y0, bw, Math.max(1, y1 - y0), up ? '#ffffff' : '#404040', ` stroke="#404040" stroke-width="0.8"`).replace('/>', () => `>${tip(`${categories[c.i]}\nOpen ${c.open}  High ${c.high}  Low ${c.low}  Close ${c.close}`)}</rect>`));
     } else {
       const y = vp(c.close, csc);
-      out.push(line(cx, y, cx + Math.min(band * 0.3, 10), y, '#404040', 2).replace('/>', `>${tip(`${categories[c.i]}\nHigh ${c.high}  Low ${c.low}  Close ${c.close}`)}</line>`));
+      out.push(line(cx, y, cx + Math.min(band * 0.3, 10), y, '#404040', 2).replace('/>', () => `>${tip(`${categories[c.i]}\nHigh ${c.high}  Low ${c.low}  Close ${c.close}`)}</line>`));
     }
   }
 
@@ -1290,7 +1291,7 @@ function funnelChart(ctx: Ctx, plot: Box): void {
     const bw = (Math.abs(v) / max) * w;
     const y = plot.y + band * i + band * 0.06;
     const bh = band * 0.88;
-    out.push(rect(x0 + (w - bw) / 2, y, bw, bh, color).replace('/>', `>${tip(`${c}: ${formatAxisValue(v, data.numFmt)}`)}</rect>`));
+    out.push(rect(x0 + (w - bw) / 2, y, bw, bh, color).replace('/>', () => `>${tip(`${c}: ${formatAxisValue(v, data.numFmt)}`)}</rect>`));
     out.push(text(x0 - 6, y + bh / 2 + 4, clipText(c, labelW - 8, 11), { size: 11, anchor: 'end' }));
     const label = formatAxisValue(v, data.numFmt);
     if (textWidth(label, 11) < bw - 6) out.push(text(x0 + w / 2, y + bh / 2 + 4, label, { size: 11, weight: 700, anchor: 'middle', fill: '#ffffff' }));
@@ -1353,7 +1354,7 @@ function treemapChart(ctx: Ctx, plot: Box): void {
       const b = tiles[j];
       if (!b || b.w <= 0 || b.h <= 0) return;
       const v = s.values[it.i] ?? 0;
-      out.push(rect(b.x, b.y, b.w, b.h, color, ' stroke="#ffffff" stroke-width="1.5"').replace('/>', `>${tip(`${nested ? `${g.name} › ` : ''}${it.name}: ${formatAxisValue(v, data.numFmt)}`)}</rect>`));
+      out.push(rect(b.x, b.y, b.w, b.h, color, ' stroke="#ffffff" stroke-width="1.5"').replace('/>', () => `>${tip(`${nested ? `${g.name} › ` : ''}${it.name}: ${formatAxisValue(v, data.numFmt)}`)}</rect>`));
       // The parent name overlaps the first tile: its own label goes below.
       const under = nested && b.y < pb.y + 20 && b.x < pb.x + parentLabelW;
       const y = b.y + (under ? 32 : 16);
@@ -1479,5 +1480,5 @@ export function chartSvg(chart: SheetChart, data: ChartData, w: number, h: numbe
     const half = border.width / 2;
     ctx.out.push(`<rect x="${r1(half)}" y="${r1(half)}" width="${r1(W - border.width)}" height="${r1(H - border.width)}" fill="none" stroke="${border.color}" stroke-width="${border.width}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`);
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="${esc(FONT)}">${ctx.out.join('')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="${escapeAttr(FONT)}">${ctx.out.join('')}</svg>`;
 }

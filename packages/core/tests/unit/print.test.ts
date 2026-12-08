@@ -9,6 +9,7 @@ import { pageSvg } from '../../src/print/svg';
 import { parseXml } from '../../src/core/xml/xml';
 import { makeRange } from '../../src/core/refs';
 import { rgbSpec } from '../../src/core/model/color';
+import { hfText } from '../../src/core/model/page';
 
 function bigDoc(rows: number, cols: number): SpreadsheetDocument {
   const d = SpreadsheetDocument.blank('Report.xlsx');
@@ -82,6 +83,10 @@ describe('print layout', () => {
     d.setInput(6, 0, 'a < b & "c"');
     const [page] = buildPages(d, opts({ headings: true }), approxMeasure, { title: 'x' });
     expect(() => parseXml(pageSvg(page))).not.toThrow();
+  });
+
+  it('puts file and sheet names with $ signs in headers as typed', () => {
+    expect(hfText('&F &A', { page: 1, pages: 1, file: 'Q$&.xlsx', sheet: "S$'", now: new Date() })).toBe("Q$&.xlsx S$'");
   });
 });
 
